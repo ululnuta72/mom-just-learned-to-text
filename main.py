@@ -1,35 +1,50 @@
-"""Mom Just Learned to Text — write the one line for the grader.
+"""A mom's very first text message, in one line.
 
-The line is the first text a mom sends after learning to text: all caps,
-read receipts weaponised, and a cat photo she cannot send.
+She has just discovered read receipts, and she is using them
+the way only a mother can: as evidence. The caps lock is not
+anger, exactly. The cat photo, however, is still beyond her.
 """
 
 import os
 from pathlib import Path
 
-LINE = 'I CAN SEE YOU READ THIS. THE CHECKMARKS TOLD ME. ANSWER YOUR MOTHER. ALSO HOW DO I SEND A PHOTO OF THE CAT'
+MESSAGE = (
+    "I CAN SEE YOU READ THIS. THE CHECKMARKS TOLD ME. "
+    "ANSWER YOUR MOTHER. ALSO HOW DO I SEND A PHOTO OF THE CAT"
+)
+
+MAX_CHARS = 120
 
 
-def check(line):
-    """The gate wants 1-120 characters of UTF-8 on a single line."""
-    if not 1 <= len(line) <= 120:
-        raise ValueError(f"line is {len(line)} characters, gate allows 1-120")
-    if "\n" in line or line != line.strip():
-        raise ValueError("line must be one trimmed line, no newlines")
-    if "  " in line:
-        raise ValueError("line must not contain double spaces")
-    return line
+def validate(text):
+    """Reject anything the gate would reject, before writing."""
+    if not text or text != text.strip():
+        raise ValueError("message must be non-empty and trimmed")
+    if "\n" in text or "\r" in text:
+        raise ValueError("message must fit on one line")
+    if len(text) > MAX_CHARS:
+        raise ValueError(f"message is {len(text)} chars, cap is {MAX_CHARS}")
+    if "  " in text:
+        raise ValueError("message must not contain double spaces")
+    if not text.isascii():
+        raise ValueError("message should stay plain ASCII")
+    return text
+
+
+def output_path():
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / "entry.txt"
 
 
 def main():
-    line = check(LINE)
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    target = out_dir / "entry.txt"
-    target.write_text(line, encoding="utf-8")
-    if target.read_text(encoding="utf-8") != line:
-        raise ValueError("the written copy differs from the line")
-    print(f"wrote {target} ({len(line)} characters)")
+    text = validate(MESSAGE)
+    target = output_path()
+    target.write_text(text, encoding="utf-8")
+    written = target.read_text(encoding="utf-8")
+    if written != text:
+        raise ValueError("written message differs from the original")
+    print(f"message saved to {target} ({len(text)} characters)")
     return 0
 
 
